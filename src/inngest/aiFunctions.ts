@@ -1,11 +1,11 @@
 import { inngest } from "./client";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { logger } from "../utils/logger";
+import { GoogleGenAI } from "@google/genai";
 
-// Initialize Gemini
-const genAI = new GoogleGenerativeAI(
-  process.env.GEMINI_API_KEY || "AIzaSyBCBz3wQu9Jjd_icCDZf-17CUO_O8IynwI"
-);
+// Initialize Gemini with new API syntax
+const genAI = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY || "AIzaSyC2Ahukw7j31k7d-D96jHHNO2R04S39czc"
+});
 
 // Function to handle chat message processing
 export const processChatMessage = inngest.createFunction(
@@ -41,7 +41,7 @@ export const processChatMessage = inngest.createFunction(
       // Analyze the message using Gemini
       const analysis = await step.run("analyze-message", async () => {
         try {
-          const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+          // const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 
           const prompt = `Analyze this therapy message and provide insights. Return ONLY a valid JSON object with no markdown formatting or additional text.
           Message: ${message}
@@ -55,16 +55,18 @@ export const processChatMessage = inngest.createFunction(
             "recommendedApproach": "string",
             "progressIndicators": ["string"]
           }`;
+          
+          const response = await genAI.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: prompt,
+          });
 
-          const result = await model.generateContent(prompt);
-          const response = await result.response;
-          const text = response.text().trim();
-
+          const text = response.text || "";
           logger.info("Received analysis from Gemini:", { text });
 
           // Clean the response text to ensure it's valid JSON
           const cleanText = text.replace(/```json\n|\n```/g, "").trim();
-          const parsedAnalysis = JSON.parse(cleanText);
+          const parsedAnalysis = JSON.parse(cleanText || '{}');
 
           logger.info("Successfully parsed analysis:", parsedAnalysis);
           return parsedAnalysis;
@@ -108,7 +110,7 @@ export const processChatMessage = inngest.createFunction(
       // Generate therapeutic response
       const response = await step.run("generate-response", async () => {
         try {
-          const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+          // const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 
           const prompt = `${systemPrompt}
           
@@ -124,12 +126,14 @@ export const processChatMessage = inngest.createFunction(
           3. Shows empathy and understanding
           4. Maintains professional boundaries
           5. Considers safety and well-being`;
-
-          const result = await model.generateContent(prompt);
-          const responseText = result.response.text().trim();
-
+          const response = await genAI.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: prompt,
+          });
+          const responseText = response.text?.trim();
           logger.info("Generated response:", { responseText });
           return responseText;
+
         } catch (error) {
           logger.error("Error generating response:", { error, message });
           // Return a default response instead of throwing
@@ -178,7 +182,7 @@ export const analyzeTherapySession = inngest.createFunction(
 
       // Analyze the session using Gemini
       const analysis = await step.run("analyze-with-gemini", async () => {
-        const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+        // const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 
         const prompt = `Analyze this therapy session and provide insights:
         Session Content: ${sessionContent}
@@ -192,11 +196,12 @@ export const analyzeTherapySession = inngest.createFunction(
         
         Format the response as a JSON object.`;
 
-        const result = await model.generateContent(prompt);
-        const response = await result.response;
-        const text = response.text();
-
-        return JSON.parse(text);
+        const response = await genAI.models.generateContent({
+          model: "gemini-2.5-flash",
+          contents: prompt,
+        });
+        const responseText = response.text?.trim();
+        return JSON.parse(responseText || '{}');
       });
 
       // Store the analysis
@@ -248,8 +253,6 @@ export const generateActivityRecommendations = inngest.createFunction(
       const recommendations = await step.run(
         "generate-recommendations",
         async () => {
-          const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-
           const prompt = `Based on the following user context, generate personalized activity recommendations:
         User Context: ${JSON.stringify(userContext)}
         
@@ -261,12 +264,20 @@ export const generateActivityRecommendations = inngest.createFunction(
         5. Estimated duration
         
         Format the response as a JSON object.`;
+        
+          const response = await genAI.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: prompt,
+          });
+        
+          const text = response.text || "{}";
+          // Clean markdown code blocks from response
+          const cleanText = text
+            .replace(/```json\n?/g, "")
+            .replace(/```\n?/g, "")
+            .trim();
 
-          const result = await model.generateContent(prompt);
-          const response = await result.response;
-          const text = response.text();
-
-          return JSON.parse(text);
+          return JSON.parse(cleanText || "{}");
         }
       );
 

@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { ChatSession, IChatSession } from "../models/ChatSession";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 import { v4 as uuidv4 } from "uuid";
 import { logger } from "../utils/logger";
 import { inngest } from "../inngest/client";
@@ -8,10 +8,31 @@ import { User } from "../models/User";
 import { InngestSessionResponse, InngestEvent } from "../types/inngest";
 import { Types } from "mongoose";
 
-// Initialize Gemini API
-const genAI = new GoogleGenerativeAI(
-  process.env.GEMINI_API_KEY || "AIzaSyBCBz3wQu9Jjd_icCDZf-17CUO_O8IynwI"
-);
+// Initialize Gemini API with new syntax
+const genAI = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY || "AIzaSyC2Ahukw7j31k7d-D96jHHNO2R04S39czc"
+});
+  
+
+
+// export const testGemini = async (req: Request, res: Response) => {
+//   try {
+//     const response = await ai.models.generateContent({
+//       model: "gemini-2.5-flash",
+//       contents: "I'm feeling anxious about my upcoming presentation",
+//     });
+//     console.log(response.text);
+//     res.json({ response: response.text });
+//   } catch (error) {
+//     logger.error("Error testing Gemini API:", error);
+//     res.status(500).json({
+//       message: "Error testing Gemini API",
+//       error: error instanceof Error ? error.message : "Unknown error",
+//     });
+//   }
+// };
+
+
 
 // Create a new chat session
 export const createChatSession = async (req: Request, res: Response) => {
@@ -25,6 +46,7 @@ export const createChatSession = async (req: Request, res: Response) => {
 
     const userId = new Types.ObjectId(req.user.id);
     const user = await User.findById(userId);
+
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
@@ -110,7 +132,7 @@ export const sendMessage = async (req: Request, res: Response) => {
     await inngest.send(event);
 
     // Process the message directly using Gemini
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+    // const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 
     // Analyze the message
     const analysisPrompt = `Analyze this therapy message and provide insights. Return ONLY a valid JSON object with no markdown formatting or additional text.
@@ -129,12 +151,18 @@ export const sendMessage = async (req: Request, res: Response) => {
       "progressIndicators": ["string"]
     }`;
 
-    const analysisResult = await model.generateContent(analysisPrompt);
-    const analysisText = analysisResult.response.text().trim();
-    const cleanAnalysisText = analysisText
-      .replace(/```json\n|\n```/g, "")
+    const response =  await genAI.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: analysisPrompt,
+    });
+
+    const analysis_res = response.text || "{}";
+    // Clean markdown code blocks from response
+    const cleanAnalysisText = analysis_res
+      .replace(/```json\n?/g, "")
+      .replace(/```\n?/g, "")
       .trim();
-    const analysis = JSON.parse(cleanAnalysisText);
+    const analysis = JSON.parse(cleanAnalysisText || "{}");
 
     logger.info("Message analysis:", analysis);
 
@@ -154,10 +182,15 @@ export const sendMessage = async (req: Request, res: Response) => {
     4. Maintains professional boundaries
     5. Considers safety and well-being`;
 
-    const responseResult = await model.generateContent(responsePrompt);
-    const response = responseResult.response.text().trim();
+    // const responseResult = await model.generateContent(responsePrompt);
+    // const response = responseResult.response.text().trim();
+    const responseResult = await genAI.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: responsePrompt,
+    });
+    const response_ = responseResult.text || "";
 
-    logger.info("Generated response:", response);
+    logger.info("Generated response:", response_);
 
     // Add message to session history
     session.messages.push({
@@ -168,7 +201,7 @@ export const sendMessage = async (req: Request, res: Response) => {
 
     session.messages.push({
       role: "assistant",
-      content: response,
+      content: response_,
       timestamp: new Date(),
       metadata: {
         analysis,
@@ -185,8 +218,8 @@ export const sendMessage = async (req: Request, res: Response) => {
 
     // Return the response
     res.json({
-      response,
-      message: response,
+      response: response_,
+      message: response_,
       analysis,
       metadata: {
         progress: {
