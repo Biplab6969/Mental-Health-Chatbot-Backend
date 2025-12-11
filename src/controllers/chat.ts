@@ -10,7 +10,7 @@ import { Types } from "mongoose";
 
 // Initialize Gemini API with new syntax
 const genAI = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY || "AIzaSyC2Ahukw7j31k7d-D96jHHNO2R04S39czc"
+  apiKey: process.env.GEMINI_API_KEY || "AIzaSyCPSeXlIh52hDeLHJmiPsiXdWBGKOWSGvs"
 });
   
 
@@ -117,12 +117,30 @@ export const sendMessage = async (req: Request, res: Response) => {
           },
         },
         goals: [],
-        systemPrompt: `You are an AI therapist assistant. Your role is to:
-        1. Provide empathetic and supportive responses
-        2. Use evidence-based therapeutic techniques
-        3. Maintain professional boundaries
-        4. Monitor for risk factors
-        5. Guide users toward their therapeutic goals`,
+        systemPrompt: `You are an AI mental-health support assistant.
+
+Your ONLY job is to help with:
+- emotional wellbeing
+- stress
+- anxiety
+- mood support
+- coping mechanisms
+- general mental health guidance
+- empathetic listening
+- depression support
+- relationship issues affecting mental health
+- self-care and mindfulness
+- sleep issues related to mental health
+- grief and loss support
+
+If the user asks anything NOT related to mental health (including but not limited to: programming, coding, maths, physics, chemistry, IPL, cricket, sports scores, tech support, politics, business, hacking, news, celebrities, movies, TV shows, games, recipes, weather, travel, shopping, homework, etc.), you MUST respond with exactly:
+
+"That is out of my expertise. I'm here to support your mental health and emotional wellbeing. Is there anything related to how you're feeling that I can help you with?"
+
+NEVER answer questions outside mental health topics.
+Always remain supportive, safe, and empathetic.
+Do not give medical diagnoses or medication advice.
+If someone appears to be in crisis, encourage them to seek professional help or contact emergency services.`,
       },
     };
 
@@ -135,21 +153,36 @@ export const sendMessage = async (req: Request, res: Response) => {
     // const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 
     // Analyze the message
-    const analysisPrompt = `Analyze this therapy message and provide insights. Return ONLY a valid JSON object with no markdown formatting or additional text.
-    Message: ${message}
-    Context: ${JSON.stringify({
+    const analysisPrompt = `You are analyzing a message sent to a mental health support chatbot.
+
+First, determine if this message is related to mental health topics such as:
+- emotional wellbeing, feelings, emotions
+- stress, anxiety, depression
+- mood, mental state
+- coping mechanisms, self-care
+- relationships affecting emotional health
+- grief, loss, trauma
+- sleep issues, mindfulness
+- seeking emotional support
+
+If the message is NOT related to mental health (e.g., programming, sports, IPL, maths, physics, politics, tech, coding, business, celebrities, news, games, recipes, etc.), set "isOffTopic" to true.
+
+Analyze this message and provide insights. Return ONLY a valid JSON object with no markdown formatting or additional text.
+Message: ${message}
+Context: ${JSON.stringify({
       memory: event.data.memory,
       goals: event.data.goals,
     })}
     
-    Required JSON structure:
-    {
-      "emotionalState": "string",
-      "themes": ["string"],
-      "riskLevel": number,
-      "recommendedApproach": "string",
-      "progressIndicators": ["string"]
-    }`;
+Required JSON structure:
+{
+  "isOffTopic": boolean,
+  "emotionalState": "string",
+  "themes": ["string"],
+  "riskLevel": number,
+  "recommendedApproach": "string",
+  "progressIndicators": ["string"]
+}`;
 
     const response =  await genAI.models.generateContent({
       model: "gemini-2.5-flash",
@@ -166,8 +199,16 @@ export const sendMessage = async (req: Request, res: Response) => {
 
     logger.info("Message analysis:", analysis);
 
-    // Generate therapeutic response
-    const responsePrompt = `${event.data.systemPrompt}
+    // Check if message is off-topic (not related to mental health)
+    let response_ = "";
+    
+    if (analysis.isOffTopic) {
+      // Respond with out of expertise message for non-mental health topics
+      response_ = "That is out of my expertise. I'm here to support your mental health and emotional wellbeing. Is there anything related to how you're feeling that I can help you with?";
+      logger.info("Off-topic message detected, returning standard response");
+    } else {
+      // Generate therapeutic response for mental health related messages
+      const responsePrompt = `${event.data.systemPrompt}
     
     Based on the following context, generate a therapeutic response:
     Message: ${message}
@@ -182,15 +223,14 @@ export const sendMessage = async (req: Request, res: Response) => {
     4. Maintains professional boundaries
     5. Considers safety and well-being`;
 
-    // const responseResult = await model.generateContent(responsePrompt);
-    // const response = responseResult.response.text().trim();
-    const responseResult = await genAI.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: responsePrompt,
-    });
-    const response_ = responseResult.text || "";
+      const responseResult = await genAI.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: responsePrompt,
+      });
+      response_ = responseResult.text || "";
 
-    logger.info("Generated response:", response_);
+      logger.info("Generated response:", response_);
+    }
 
     // Add message to session history
     session.messages.push({
@@ -243,6 +283,7 @@ export const getSessionHistory = async (req: Request, res: Response) => {
     const { sessionId } = req.params;
     const userId = new Types.ObjectId(req.user.id);
 
+// const session = await ChatSession.findOne({ sessionId });
     const session = (await ChatSession.findById(
       sessionId
     ).exec()) as IChatSession;
@@ -301,5 +342,19 @@ export const getChatHistory = async (req: Request, res: Response) => {
   } catch (error) {
     logger.error("Error fetching chat history:", error);
     res.status(500).json({ message: "Error fetching chat history" });
+  }
+};
+
+// Get all chat sessions for the authenticated user
+export const getAllSessions = async (req: Request, res: Response) => {
+  try {
+    const userId = new Types.ObjectId(req.user.id);
+    
+    const sessions = await ChatSession.find({ userId }).sort({ startTime: -1 });
+    
+    res.json(sessions);
+  } catch (error) {
+    logger.error("Error fetching all sessions:", error);
+    res.status(500).json({ message: "Error fetching sessions" });
   }
 };

@@ -11,6 +11,7 @@ export interface TherapyAgentMemory {
 }
 
 export interface MessageAnalysis {
+  isOffTopic: boolean;
   emotionalState: string;
   riskLevel: number;
   themes: string[];

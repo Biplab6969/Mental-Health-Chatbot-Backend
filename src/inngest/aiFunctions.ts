@@ -4,7 +4,7 @@ import { GoogleGenAI } from "@google/genai";
 
 // Initialize Gemini with new API syntax
 const genAI = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY || "AIzaSyC2Ahukw7j31k7d-D96jHHNO2R04S39czc"
+  apiKey: process.env.GEMINI_API_KEY || "AIzaSyCPSeXlIh52hDeLHJmiPsiXdWBGKOWSGvs"
 });
 
 // Function to handle chat message processing
@@ -41,21 +41,34 @@ export const processChatMessage = inngest.createFunction(
       // Analyze the message using Gemini
       const analysis = await step.run("analyze-message", async () => {
         try {
-          // const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+          const prompt = `You are analyzing a message sent to a mental health support chatbot.
 
-          const prompt = `Analyze this therapy message and provide insights. Return ONLY a valid JSON object with no markdown formatting or additional text.
-          Message: ${message}
-          Context: ${JSON.stringify({ memory, goals })}
+First, determine if this message is related to mental health topics such as:
+- emotional wellbeing, feelings, emotions
+- stress, anxiety, depression
+- mood, mental state
+- coping mechanisms, self-care
+- relationships affecting emotional health
+- grief, loss, trauma
+- sleep issues, mindfulness
+- seeking emotional support
+
+If the message is NOT related to mental health (e.g., programming, sports, IPL, maths, physics, politics, tech, coding, business, celebrities, news, games, recipes, etc.), set "isOffTopic" to true.
+
+Analyze this message and provide insights. Return ONLY a valid JSON object with no markdown formatting or additional text.
+Message: ${message}
+Context: ${JSON.stringify({ memory, goals })}
           
-          Required JSON structure:
-          {
-            "emotionalState": "string",
-            "themes": ["string"],
-            "riskLevel": number,
-            "recommendedApproach": "string",
-            "progressIndicators": ["string"]
-          }`;
-          
+Required JSON structure:
+{
+  "isOffTopic": boolean,
+  "emotionalState": "string",
+  "themes": ["string"],
+  "riskLevel": number,
+  "recommendedApproach": "string",
+  "progressIndicators": ["string"]
+}`;
+
           const response = await genAI.models.generateContent({
             model: "gemini-2.5-flash",
             contents: prompt,
@@ -74,6 +87,7 @@ export const processChatMessage = inngest.createFunction(
           logger.error("Error in message analysis:", { error, message });
           // Return a default analysis instead of throwing
           return {
+            isOffTopic: false,
             emotionalState: "neutral",
             themes: [],
             riskLevel: 0,
@@ -110,9 +124,26 @@ export const processChatMessage = inngest.createFunction(
       // Generate therapeutic response
       const response = await step.run("generate-response", async () => {
         try {
-          // const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+          // Check if message is off-topic
+          if (analysis.isOffTopic) {
+            return "That is out of my expertise. I'm here to support your mental health and emotional wellbeing. Is there anything related to how you're feeling that I can help you with?";
+          }
 
-          const prompt = `${systemPrompt}
+          const mentalHealthSystemPrompt = systemPrompt || `You are an AI mental-health support assistant.
+
+Your ONLY job is to help with:
+- emotional wellbeing
+- stress
+- anxiety
+- mood support
+- coping mechanisms
+- general mental health guidance
+- empathetic listening
+
+Always remain supportive, safe, and empathetic.
+Do not give medical diagnoses or medication advice.`;
+
+          const prompt = `${mentalHealthSystemPrompt}
           
           Based on the following context, generate a therapeutic response:
           Message: ${message}
@@ -264,12 +295,12 @@ export const generateActivityRecommendations = inngest.createFunction(
         5. Estimated duration
         
         Format the response as a JSON object.`;
-        
+
           const response = await genAI.models.generateContent({
             model: "gemini-2.5-flash",
             contents: prompt,
           });
-        
+
           const text = response.text || "{}";
           // Clean markdown code blocks from response
           const cleanText = text
