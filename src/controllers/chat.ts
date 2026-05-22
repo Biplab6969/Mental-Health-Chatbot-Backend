@@ -1,11 +1,11 @@
 import { Request, Response } from "express";
-import { ChatSession, IChatSession } from "../models/ChatSession.js";
+import { ChatSession, IChatSession } from "../models/ChatSession";
 import { GoogleGenAI } from "@google/genai";
 import { v4 as uuidv4 } from "uuid";
-import { logger } from "../utils/logger.js";
-import { inngest } from "../inngest/client.js";
-import { User } from "../models/User.js";
-import { InngestSessionResponse, InngestEvent } from "../types/inngest.js";
+import { logger } from "../utils/logger";
+import { inngest } from "../inngest/client";
+import { User } from "../models/User";
+import { InngestSessionResponse, InngestEvent } from "../types/inngest";
 import { Types } from "mongoose";
 
 const genAI = new GoogleGenAI({

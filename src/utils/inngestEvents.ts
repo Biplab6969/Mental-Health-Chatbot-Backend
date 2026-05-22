@@ -1,5 +1,5 @@
-import { inngest } from "../inngest/client.js";
-import { logger } from "./logger.js";
+import { inngest } from "../inngest/client";
+import { logger } from "./logger";
 
 export const sendTherapySessionEvent = async (sessionData: any) => {
   try {

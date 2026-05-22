@@ -1,13 +1,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.functions = exports.generateActivityRecommendations = exports.analyzeTherapySession = exports.processChatMessage = void 0;
-const client_js_1 = require("./client.js");
-const logger_js_1 = require("../utils/logger.js");
+const client_1 = require("./client");
+const logger_1 = require("../utils/logger");
 const genai_1 = require("@google/genai");
 const genAI = new genai_1.GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY || "AIzaSyCPSeXlIh52hDeLHJmiPsiXdWBGKOWSGvs"
 });
-exports.processChatMessage = client_js_1.inngest.createFunction({
+exports.processChatMessage = client_1.inngest.createFunction({
     id: "process-chat-message",
 }, { event: "therapy/session.message" }, async ({ event, step }) => {
     try {
@@ -22,7 +22,7 @@ exports.processChatMessage = client_js_1.inngest.createFunction({
                 currentTechnique: null,
             },
         }, goals = [], systemPrompt, } = event.data;
-        logger_js_1.logger.info("Processing chat message:", {
+        logger_1.logger.info("Processing chat message:", {
             message,
             historyLength: history?.length,
         });
@@ -60,14 +60,14 @@ Required JSON structure:
                     contents: prompt,
                 });
                 const text = response.text || "";
-                logger_js_1.logger.info("Received analysis from Gemini:", { text });
+                logger_1.logger.info("Received analysis from Gemini:", { text });
                 const cleanText = text.replace(/```json\n|\n```/g, "").trim();
                 const parsedAnalysis = JSON.parse(cleanText || '{}');
-                logger_js_1.logger.info("Successfully parsed analysis:", parsedAnalysis);
+                logger_1.logger.info("Successfully parsed analysis:", parsedAnalysis);
                 return parsedAnalysis;
             }
             catch (error) {
-                logger_js_1.logger.error("Error in message analysis:", { error, message });
+                logger_1.logger.error("Error in message analysis:", { error, message });
                 return {
                     isOffTopic: false,
                     emotionalState: "neutral",
@@ -92,7 +92,7 @@ Required JSON structure:
         });
         if (analysis.riskLevel > 4) {
             await step.run("trigger-risk-alert", async () => {
-                logger_js_1.logger.warn("High risk level detected in chat message", {
+                logger_1.logger.warn("High risk level detected in chat message", {
                     message,
                     riskLevel: analysis.riskLevel,
                 });
@@ -135,11 +135,11 @@ Do not give medical diagnoses or medication advice.`;
                     contents: prompt,
                 });
                 const responseText = response.text?.trim();
-                logger_js_1.logger.info("Generated response:", { responseText });
+                logger_1.logger.info("Generated response:", { responseText });
                 return responseText;
             }
             catch (error) {
-                logger_js_1.logger.error("Error generating response:", { error, message });
+                logger_1.logger.error("Error generating response:", { error, message });
                 return "I'm here to support you. Could you tell me more about what's on your mind?";
             }
         });
@@ -150,7 +150,7 @@ Do not give medical diagnoses or medication advice.`;
         };
     }
     catch (error) {
-        logger_js_1.logger.error("Error in chat message processing:", {
+        logger_1.logger.error("Error in chat message processing:", {
             error,
             message: event.data.message,
         });
@@ -167,7 +167,7 @@ Do not give medical diagnoses or medication advice.`;
         };
     }
 });
-exports.analyzeTherapySession = client_js_1.inngest.createFunction({ id: "analyze-therapy-session" }, { event: "therapy/session.created" }, async ({ event, step }) => {
+exports.analyzeTherapySession = client_1.inngest.createFunction({ id: "analyze-therapy-session" }, { event: "therapy/session.created" }, async ({ event, step }) => {
     try {
         const sessionContent = await step.run("get-session-content", async () => {
             return event.data.notes || event.data.transcript;
@@ -192,12 +192,12 @@ exports.analyzeTherapySession = client_js_1.inngest.createFunction({ id: "analyz
             return JSON.parse(responseText || '{}');
         });
         await step.run("store-analysis", async () => {
-            logger_js_1.logger.info("Session analysis stored successfully");
+            logger_1.logger.info("Session analysis stored successfully");
             return analysis;
         });
         if (analysis.areasOfConcern?.length > 0) {
             await step.run("trigger-concern-alert", async () => {
-                logger_js_1.logger.warn("Concerning indicators detected in session analysis", {
+                logger_1.logger.warn("Concerning indicators detected in session analysis", {
                     sessionId: event.data.sessionId,
                     concerns: analysis.areasOfConcern,
                 });
@@ -209,11 +209,11 @@ exports.analyzeTherapySession = client_js_1.inngest.createFunction({ id: "analyz
         };
     }
     catch (error) {
-        logger_js_1.logger.error("Error in therapy session analysis:", error);
+        logger_1.logger.error("Error in therapy session analysis:", error);
         throw error;
     }
 });
-exports.generateActivityRecommendations = client_js_1.inngest.createFunction({ id: "generate-activity-recommendations" }, { event: "mood/updated" }, async ({ event, step }) => {
+exports.generateActivityRecommendations = client_1.inngest.createFunction({ id: "generate-activity-recommendations" }, { event: "mood/updated" }, async ({ event, step }) => {
     try {
         const userContext = await step.run("get-user-context", async () => {
             return {
@@ -246,7 +246,7 @@ exports.generateActivityRecommendations = client_js_1.inngest.createFunction({ i
             return JSON.parse(cleanText || "{}");
         });
         await step.run("store-recommendations", async () => {
-            logger_js_1.logger.info("Activity recommendations stored successfully");
+            logger_1.logger.info("Activity recommendations stored successfully");
             return recommendations;
         });
         return {
@@ -255,7 +255,7 @@ exports.generateActivityRecommendations = client_js_1.inngest.createFunction({ i
         };
     }
     catch (error) {
-        logger_js_1.logger.error("Error generating activity recommendations:", error);
+        logger_1.logger.error("Error generating activity recommendations:", error);
         throw error;
     }
 });

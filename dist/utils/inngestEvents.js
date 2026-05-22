@@ -1,11 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendActivityCompletionEvent = exports.sendMoodUpdateEvent = exports.sendTherapySessionEvent = void 0;
-const client_js_1 = require("../inngest/client.js");
-const logger_js_1 = require("./logger.js");
+const client_1 = require("../inngest/client");
+const logger_1 = require("./logger");
 const sendTherapySessionEvent = async (sessionData) => {
     try {
-        await client_js_1.inngest.send({
+        await client_1.inngest.send({
             name: "therapy/session.created",
             data: {
                 sessionId: sessionData.id,
@@ -18,17 +18,17 @@ const sendTherapySessionEvent = async (sessionData) => {
                 ...sessionData,
             },
         });
-        logger_js_1.logger.info("Therapy session event sent successfully");
+        logger_1.logger.info("Therapy session event sent successfully");
     }
     catch (error) {
-        logger_js_1.logger.error("Failed to send therapy session event:", error);
+        logger_1.logger.error("Failed to send therapy session event:", error);
         throw error;
     }
 };
 exports.sendTherapySessionEvent = sendTherapySessionEvent;
 const sendMoodUpdateEvent = async (moodData) => {
     try {
-        await client_js_1.inngest.send({
+        await client_1.inngest.send({
             name: "mood/updated",
             data: {
                 userId: moodData.userId,
@@ -40,17 +40,17 @@ const sendMoodUpdateEvent = async (moodData) => {
                 ...moodData,
             },
         });
-        logger_js_1.logger.info("Mood update event sent successfully");
+        logger_1.logger.info("Mood update event sent successfully");
     }
     catch (error) {
-        logger_js_1.logger.error("Failed to send mood update event:", error);
+        logger_1.logger.error("Failed to send mood update event:", error);
         throw error;
     }
 };
 exports.sendMoodUpdateEvent = sendMoodUpdateEvent;
 const sendActivityCompletionEvent = async (activityData) => {
     try {
-        await client_js_1.inngest.send({
+        await client_1.inngest.send({
             name: "activity/completed",
             data: {
                 userId: activityData.userId,
@@ -62,10 +62,10 @@ const sendActivityCompletionEvent = async (activityData) => {
                 ...activityData,
             },
         });
-        logger_js_1.logger.info("Activity completion event sent successfully");
+        logger_1.logger.info("Activity completion event sent successfully");
     }
     catch (error) {
-        logger_js_1.logger.error("Failed to send activity completion event:", error);
+        logger_1.logger.error("Failed to send activity completion event:", error);
         throw error;
     }
 };

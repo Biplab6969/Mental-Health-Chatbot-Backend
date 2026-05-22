@@ -1,9 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createMood = void 0;
-const Mood_js_1 = require("../models/Mood.js");
-const logger_js_1 = require("../utils/logger.js");
-const inngestEvents_js_1 = require("../utils/inngestEvents.js");
+const Mood_1 = require("../models/Mood");
+const logger_1 = require("../utils/logger");
+const inngestEvents_1 = require("../utils/inngestEvents");
 const createMood = async (req, res, next) => {
     try {
         const { score, note, context, activities } = req.body;
@@ -11,7 +11,7 @@ const createMood = async (req, res, next) => {
         if (!userId) {
             return res.status(401).json({ message: "User not authenticated" });
         }
-        const mood = new Mood_js_1.Mood({
+        const mood = new Mood_1.Mood({
             userId,
             score,
             note,
@@ -20,8 +20,8 @@ const createMood = async (req, res, next) => {
             timestamp: new Date(),
         });
         await mood.save();
-        logger_js_1.logger.info(`Mood entry created for user ${userId}`);
-        await (0, inngestEvents_js_1.sendMoodUpdateEvent)({
+        logger_1.logger.info(`Mood entry created for user ${userId}`);
+        await (0, inngestEvents_1.sendMoodUpdateEvent)({
             userId,
             mood: score,
             note,

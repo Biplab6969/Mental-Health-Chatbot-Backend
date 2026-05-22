@@ -5,8 +5,8 @@ import {
   sendMessage,
   getChatHistory,
   getAllSessions,
-} from "../controllers/chat.js";
-import { auth } from "../middleware/auth.js";
+} from "../controllers/chat";
+import { auth } from "../middleware/auth";
 
 const router = express.Router();
 router.use(auth);

@@ -1,5 +1,5 @@
-import { inngest } from "./client.js";
-import { logger } from "../utils/logger.js";
+import { inngest } from "./client";
+import { logger } from "../utils/logger";
 import { GoogleGenAI } from "@google/genai";
 
 const genAI = new GoogleGenAI({

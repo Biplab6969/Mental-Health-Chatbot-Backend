@@ -1,32 +1,37 @@
-import express from "express";
-import cors from "cors";
-import helmet from "helmet";
-import morgan from "morgan";
-import dotenv from "dotenv";
-import { serve } from "inngest/express";
-import { errorHandler } from "./middleware/errorHandler.js";
-import { logger } from "./utils/logger.js";
-import authRouter from "./routes/auth.js";
-import chatRouter from "./routes/chat.js";
-import moodRouter from "./routes/mood.js";
-import activityRouter from "./routes/activity.js";
-import { connectDB } from "./utils/db.js";
-import { inngest } from "./inngest/client.js";
-import { functions as inngestFunctions } from "./inngest/functions.js";
+require("ts-node/register/transpile-only");
 
+const express = require("express") as typeof import("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const morgan = require("morgan");
+const dotenv = require("dotenv");
+const { serve } = require("inngest/express");
+const { errorHandler } = require("./middleware/errorHandler");
+const { logger } = require("./utils/logger");
+const authRouter = require("./routes/auth").default;
+const chatRouter = require("./routes/chat").default;
+const moodRouter = require("./routes/mood").default;
+const activityRouter = require("./routes/activity").default;
+const { connectDB } = require("./utils/db");
+const { inngest } = require("./inngest/client");
+const { functions: inngestFunctions } = require("./inngest/functions");
 
+type ExpressRequest = import("express").Request;
+type ExpressResponse = import("express").Response;
 
 dotenv.config();
-const app = express();
-app.use(helmet()); 
-app.use(cors()); 
-app.use(express.json()); 
-app.use(morgan("dev")); 
+
+const app: ReturnType<typeof express> = express();
+
+app.use(helmet());
+app.use(cors());
+app.use(express.json());
+app.use(morgan("dev"));
 app.use(
   "/api/inngest",
   serve({ client: inngest, functions: inngestFunctions })
 );
-app.get("/health", (req, res) => {
+app.get("/health", (req: ExpressRequest, res: ExpressResponse) => {
   res.json({ status: "ok", message: "Server is running" });
 });
 
@@ -35,9 +40,9 @@ app.use("/chat", chatRouter);
 app.use("/api/mood", moodRouter);
 app.use("/api/activity", activityRouter);
 
-
 app.use(errorHandler);
-const startServer = async () => {
+
+const startServer = async (): Promise<void> => {
   try {
     await connectDB();
     const PORT = process.env.PORT || 3001;
@@ -53,4 +58,4 @@ const startServer = async () => {
   }
 };
 
-startServer();
+void startServer();

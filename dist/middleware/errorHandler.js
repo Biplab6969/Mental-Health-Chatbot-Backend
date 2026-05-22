@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.errorHandler = exports.AppError = void 0;
-const logger_js_1 = require("../utils/logger.js");
+const logger_1 = require("../utils/logger");
 class AppError extends Error {
     constructor(message, statusCode) {
         super(message);
@@ -19,7 +19,7 @@ const errorHandler = (err, req, res, next) => {
             message: err.message,
         });
     }
-    logger_js_1.logger.error("Unexpected error:", err);
+    logger_1.logger.error("Unexpected error:", err);
     return res.status(500).json({
         status: "error",
         message: "Something went wrong",

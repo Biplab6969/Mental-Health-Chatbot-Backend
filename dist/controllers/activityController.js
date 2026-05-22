@@ -1,9 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.logActivity = void 0;
-const Activity_js_1 = require("../models/Activity.js");
-const logger_js_1 = require("../utils/logger.js");
-const inngestEvents_js_1 = require("../utils/inngestEvents.js");
+const Activity_1 = require("../models/Activity");
+const logger_1 = require("../utils/logger");
+const inngestEvents_1 = require("../utils/inngestEvents");
 const logActivity = async (req, res, next) => {
     try {
         const { type, name, description, duration, difficulty, feedback } = req.body;
@@ -11,7 +11,7 @@ const logActivity = async (req, res, next) => {
         if (!userId) {
             return res.status(401).json({ message: "User not authenticated" });
         }
-        const activity = new Activity_js_1.Activity({
+        const activity = new Activity_1.Activity({
             userId,
             type,
             name,
@@ -22,8 +22,8 @@ const logActivity = async (req, res, next) => {
             timestamp: new Date(),
         });
         await activity.save();
-        logger_js_1.logger.info(`Activity logged for user ${userId}`);
-        await (0, inngestEvents_js_1.sendActivityCompletionEvent)({
+        logger_1.logger.info(`Activity logged for user ${userId}`);
+        await (0, inngestEvents_1.sendActivityCompletionEvent)({
             userId,
             id: activity._id,
             type,

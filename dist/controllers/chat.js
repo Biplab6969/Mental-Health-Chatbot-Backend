@@ -1,12 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getAllSessions = exports.getChatHistory = exports.getChatSession = exports.getSessionHistory = exports.sendMessage = exports.createChatSession = void 0;
-const ChatSession_js_1 = require("../models/ChatSession.js");
+const ChatSession_1 = require("../models/ChatSession");
 const genai_1 = require("@google/genai");
 const uuid_1 = require("uuid");
-const logger_js_1 = require("../utils/logger.js");
-const client_js_1 = require("../inngest/client.js");
-const User_js_1 = require("../models/User.js");
+const logger_1 = require("../utils/logger");
+const client_1 = require("../inngest/client");
+const User_1 = require("../models/User");
 const mongoose_1 = require("mongoose");
 const genAI = new genai_1.GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY || "AIzaSyCPSeXlIh52hDeLHJmiPsiXdWBGKOWSGvs"
@@ -35,12 +35,12 @@ const createChatSession = async (req, res) => {
                 .json({ message: "Unauthorized - User not authenticated" });
         }
         const userId = new mongoose_1.Types.ObjectId(req.user.id);
-        const user = await User_js_1.User.findById(userId);
+        const user = await User_1.User.findById(userId);
         if (!user) {
             return res.status(404).json({ message: "User not found" });
         }
         const sessionId = (0, uuid_1.v4)();
-        const session = new ChatSession_js_1.ChatSession({
+        const session = new ChatSession_1.ChatSession({
             sessionId,
             userId,
             startTime: new Date(),
@@ -54,7 +54,7 @@ const createChatSession = async (req, res) => {
         });
     }
     catch (error) {
-        logger_js_1.logger.error("Error creating chat session:", error);
+        logger_1.logger.error("Error creating chat session:", error);
         res.status(500).json({
             message: "Error creating chat session",
             error: error instanceof Error ? error.message : "Unknown error",
@@ -67,14 +67,14 @@ const sendMessage = async (req, res) => {
         const { sessionId } = req.params;
         const { message } = req.body;
         const userId = new mongoose_1.Types.ObjectId(req.user.id);
-        logger_js_1.logger.info("Processing message:", { sessionId, message });
-        const session = await ChatSession_js_1.ChatSession.findOne({ sessionId });
+        logger_1.logger.info("Processing message:", { sessionId, message });
+        const session = await ChatSession_1.ChatSession.findOne({ sessionId });
         if (!session) {
-            logger_js_1.logger.warn("Session not found:", { sessionId });
+            logger_1.logger.warn("Session not found:", { sessionId });
             return res.status(404).json({ message: "Session not found" });
         }
         if (session.userId.toString() !== userId.toString()) {
-            logger_js_1.logger.warn("Unauthorized access attempt:", { sessionId, userId });
+            logger_1.logger.warn("Unauthorized access attempt:", { sessionId, userId });
             return res.status(403).json({ message: "Unauthorized" });
         }
         const event = {
@@ -120,8 +120,8 @@ Do not give medical diagnoses or medication advice.
 If someone appears to be in crisis, encourage them to seek professional help or contact emergency services.`,
             },
         };
-        logger_js_1.logger.info("Sending message to Inngest:", { event });
-        await client_js_1.inngest.send(event);
+        logger_1.logger.info("Sending message to Inngest:", { event });
+        await client_1.inngest.send(event);
         const analysisPrompt = `You are analyzing a message sent to a mental health support chatbot.
 
 First, determine if this message is related to mental health topics such as:
@@ -162,11 +162,11 @@ Required JSON structure:
             .replace(/```\n?/g, "")
             .trim();
         const analysis = JSON.parse(cleanAnalysisText || "{}");
-        logger_js_1.logger.info("Message analysis:", analysis);
+        logger_1.logger.info("Message analysis:", analysis);
         let response_ = "";
         if (analysis.isOffTopic) {
             response_ = "That is out of my expertise. I'm here to support your mental health and emotional wellbeing. Is there anything related to how you're feeling that I can help you with?";
-            logger_js_1.logger.info("Off-topic message detected, returning standard response");
+            logger_1.logger.info("Off-topic message detected, returning standard response");
         }
         else {
             const responsePrompt = `${event.data.systemPrompt}
@@ -188,7 +188,7 @@ Required JSON structure:
                 contents: responsePrompt,
             });
             response_ = responseResult.text || "";
-            logger_js_1.logger.info("Generated response:", response_);
+            logger_1.logger.info("Generated response:", response_);
         }
         session.messages.push({
             role: "user",
@@ -208,7 +208,7 @@ Required JSON structure:
             },
         });
         await session.save();
-        logger_js_1.logger.info("Session updated successfully:", { sessionId });
+        logger_1.logger.info("Session updated successfully:", { sessionId });
         res.json({
             response: response_,
             message: response_,
@@ -222,7 +222,7 @@ Required JSON structure:
         });
     }
     catch (error) {
-        logger_js_1.logger.error("Error in sendMessage:", error);
+        logger_1.logger.error("Error in sendMessage:", error);
         res.status(500).json({
             message: "Error processing message",
             error: error instanceof Error ? error.message : "Unknown error",
@@ -234,7 +234,7 @@ const getSessionHistory = async (req, res) => {
     try {
         const { sessionId } = req.params;
         const userId = new mongoose_1.Types.ObjectId(req.user.id);
-        const session = (await ChatSession_js_1.ChatSession.findById(sessionId).exec());
+        const session = (await ChatSession_1.ChatSession.findById(sessionId).exec());
         if (!session) {
             return res.status(404).json({ message: "Session not found" });
         }
@@ -248,7 +248,7 @@ const getSessionHistory = async (req, res) => {
         });
     }
     catch (error) {
-        logger_js_1.logger.error("Error fetching session history:", error);
+        logger_1.logger.error("Error fetching session history:", error);
         res.status(500).json({ message: "Error fetching session history" });
     }
 };
@@ -256,17 +256,17 @@ exports.getSessionHistory = getSessionHistory;
 const getChatSession = async (req, res) => {
     try {
         const { sessionId } = req.params;
-        logger_js_1.logger.info(`Getting chat session: ${sessionId}`);
-        const chatSession = await ChatSession_js_1.ChatSession.findOne({ sessionId });
+        logger_1.logger.info(`Getting chat session: ${sessionId}`);
+        const chatSession = await ChatSession_1.ChatSession.findOne({ sessionId });
         if (!chatSession) {
-            logger_js_1.logger.warn(`Chat session not found: ${sessionId}`);
+            logger_1.logger.warn(`Chat session not found: ${sessionId}`);
             return res.status(404).json({ error: "Chat session not found" });
         }
-        logger_js_1.logger.info(`Found chat session: ${sessionId}`);
+        logger_1.logger.info(`Found chat session: ${sessionId}`);
         res.json(chatSession);
     }
     catch (error) {
-        logger_js_1.logger.error("Failed to get chat session:", error);
+        logger_1.logger.error("Failed to get chat session:", error);
         res.status(500).json({ error: "Failed to get chat session" });
     }
 };
@@ -275,7 +275,7 @@ const getChatHistory = async (req, res) => {
     try {
         const { sessionId } = req.params;
         const userId = new mongoose_1.Types.ObjectId(req.user.id);
-        const session = await ChatSession_js_1.ChatSession.findOne({ sessionId });
+        const session = await ChatSession_1.ChatSession.findOne({ sessionId });
         if (!session) {
             return res.status(404).json({ message: "Session not found" });
         }
@@ -285,7 +285,7 @@ const getChatHistory = async (req, res) => {
         res.json(session.messages);
     }
     catch (error) {
-        logger_js_1.logger.error("Error fetching chat history:", error);
+        logger_1.logger.error("Error fetching chat history:", error);
         res.status(500).json({ message: "Error fetching chat history" });
     }
 };
@@ -293,11 +293,11 @@ exports.getChatHistory = getChatHistory;
 const getAllSessions = async (req, res) => {
     try {
         const userId = new mongoose_1.Types.ObjectId(req.user.id);
-        const sessions = await ChatSession_js_1.ChatSession.find({ userId }).sort({ startTime: -1 });
+        const sessions = await ChatSession_1.ChatSession.find({ userId }).sort({ startTime: -1 });
         res.json(sessions);
     }
     catch (error) {
-        logger_js_1.logger.error("Error fetching all sessions:", error);
+        logger_1.logger.error("Error fetching all sessions:", error);
         res.status(500).json({ message: "Error fetching sessions" });
     }
 };

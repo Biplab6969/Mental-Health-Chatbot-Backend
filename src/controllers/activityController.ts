@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
-import { Activity, IActivity } from "../models/Activity.js";
-import { logger } from "../utils/logger.js";
-import { sendActivityCompletionEvent } from "../utils/inngestEvents.js";
+import { Activity, IActivity } from "../models/Activity";
+import { logger } from "../utils/logger";
+import { sendActivityCompletionEvent } from "../utils/inngestEvents";
 
 
 export const logActivity = async (

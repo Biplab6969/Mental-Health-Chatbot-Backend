@@ -5,7 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.auth = void 0;
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
-const User_js_1 = require("../models/User.js");
+const User_1 = require("../models/User");
 const auth = async (req, res, next) => {
     try {
         const token = req.header("Authorization")?.replace("Bearer ", "");
@@ -13,7 +13,7 @@ const auth = async (req, res, next) => {
             return res.status(401).json({ message: "Authentication required" });
         }
         const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_SECRET || "your-secret-key");
-        const user = await User_js_1.User.findById(decoded.userId);
+        const user = await User_1.User.findById(decoded.userId);
         if (!user) {
             return res.status(401).json({ message: "User not found" });
         }

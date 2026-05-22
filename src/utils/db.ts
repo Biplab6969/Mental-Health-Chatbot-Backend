@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { logger } from "./logger.js";
+import { logger } from "./logger";
 
 const MONGODB_URI =
   process.env.MONGODB_URI ||

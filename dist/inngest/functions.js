@@ -1,9 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.functions = exports.activityCompletionHandler = exports.moodTrackingHandler = exports.therapySessionHandler = void 0;
-const client_js_1 = require("./client.js");
-const aiFunctions_js_1 = require("./aiFunctions.js");
-exports.therapySessionHandler = client_js_1.inngest.createFunction({ id: "therapy-session-handler" }, { event: "therapy/session.created" }, async ({ event, step }) => {
+const client_1 = require("./client");
+const aiFunctions_1 = require("./aiFunctions");
+exports.therapySessionHandler = client_1.inngest.createFunction({ id: "therapy-session-handler" }, { event: "therapy/session.created" }, async ({ event, step }) => {
     await step.run("log-session-creation", async () => {
         console.log("New therapy session created:", event.data);
     });
@@ -24,7 +24,7 @@ exports.therapySessionHandler = client_js_1.inngest.createFunction({ id: "therap
         processedData,
     };
 });
-exports.moodTrackingHandler = client_js_1.inngest.createFunction({ id: "mood-tracking-handler" }, { event: "mood/updated" }, async ({ event, step }) => {
+exports.moodTrackingHandler = client_1.inngest.createFunction({ id: "mood-tracking-handler" }, { event: "mood/updated" }, async ({ event, step }) => {
     await step.run("log-mood-update", async () => {
         console.log("Mood update received:", event.data);
     });
@@ -44,7 +44,7 @@ exports.moodTrackingHandler = client_js_1.inngest.createFunction({ id: "mood-tra
         analysis,
     };
 });
-exports.activityCompletionHandler = client_js_1.inngest.createFunction({ id: "activity-completion-handler" }, { event: "activity/completed" }, async ({ event, step }) => {
+exports.activityCompletionHandler = client_1.inngest.createFunction({ id: "activity-completion-handler" }, { event: "activity/completed" }, async ({ event, step }) => {
     await step.run("log-activity-completion", async () => {
         console.log("Activity completed:", event.data);
     });
@@ -69,5 +69,5 @@ exports.functions = [
     exports.therapySessionHandler,
     exports.moodTrackingHandler,
     exports.activityCompletionHandler,
-    ...aiFunctions_js_1.functions,
+    ...aiFunctions_1.functions,
 ];

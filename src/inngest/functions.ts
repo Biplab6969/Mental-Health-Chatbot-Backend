@@ -1,5 +1,5 @@
-import { inngest } from "./client.js";
-import { functions as aiFunctions } from "./aiFunctions.js";
+import { inngest } from "./client";
+import { functions as aiFunctions } from "./aiFunctions";
 
 export const therapySessionHandler = inngest.createFunction(
   { id: "therapy-session-handler" },
