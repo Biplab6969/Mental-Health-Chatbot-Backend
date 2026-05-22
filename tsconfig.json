@@ -3,6 +3,7 @@
     "target": "es2020",
     "module": "commonjs",
     "lib": ["es2020"],
+    "ignoreDeprecations": "5.0",
     "outDir": "./dist",
     "rootDir": "./src",
     "strict": true,

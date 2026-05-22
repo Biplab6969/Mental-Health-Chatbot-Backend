@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { User } from "../models/User";
-import { Session } from "../models/Session";
+import { User } from "../models/User.js";
+import { Session } from "../models/Session.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
@@ -12,17 +12,13 @@ export const register = async (req: Request, res: Response) => {
         .status(400)
         .json({ message: "Name, email, and password are required." });
     }
-    // Check if user exists
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(409).json({ message: "Email already in use." });
     }
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
-    // Create user
     const user = new User({ name, email, password: hashedPassword });
     await user.save();
-    // Respond
     res.status(201).json({
       user: {
         _id: user._id,
@@ -39,36 +35,30 @@ export const register = async (req: Request, res: Response) => {
 export const login = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
-
-    // Validate input
     if (!email || !password) {
       return res
         .status(400)
         .json({ message: "Email and password are required." });
     }
 
-    // Find user
     const user = await User.findOne({ email });
     if (!user) {
       return res.status(401).json({ message: "Invalid email or password." });
     }
 
-    // Verify password
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       return res.status(401).json({ message: "Invalid email or password." });
     }
 
-    // Generate JWT token
     const token = jwt.sign(
       { userId: user._id },
       process.env.JWT_SECRET || "your-secret-key",
       { expiresIn: "24h" }
     );
 
-    // Create session
     const expiresAt = new Date();
-    expiresAt.setHours(expiresAt.getHours() + 24); // 24 hours from now
+    expiresAt.setHours(expiresAt.getHours() + 24); 
 
     const session = new Session({
       userId: user._id,
@@ -78,7 +68,6 @@ export const login = async (req: Request, res: Response) => {
     });
     await session.save();
 
-    // Respond with user data and token
     res.json({
       user: {
         _id: user._id,

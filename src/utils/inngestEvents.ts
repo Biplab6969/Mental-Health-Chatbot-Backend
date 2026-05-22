@@ -1,5 +1,5 @@
-import { inngest } from "../inngest/client";
-import { logger } from "./logger";
+import { inngest } from "../inngest/client.js";
+import { logger } from "./logger.js";
 
 export const sendTherapySessionEvent = async (sessionData: any) => {
   try {
@@ -23,7 +23,6 @@ export const sendTherapySessionEvent = async (sessionData: any) => {
   }
 };
 
-// Add more event sending functions as needed
 export const sendMoodUpdateEvent = async (moodData: any) => {
   try {
     await inngest.send({

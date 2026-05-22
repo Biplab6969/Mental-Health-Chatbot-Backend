@@ -1,14 +1,13 @@
 import { Request, Response } from "express";
-import { ChatSession, IChatSession } from "../models/ChatSession";
+import { ChatSession, IChatSession } from "../models/ChatSession.js";
 import { GoogleGenAI } from "@google/genai";
 import { v4 as uuidv4 } from "uuid";
-import { logger } from "../utils/logger";
-import { inngest } from "../inngest/client";
-import { User } from "../models/User";
-import { InngestSessionResponse, InngestEvent } from "../types/inngest";
+import { logger } from "../utils/logger.js";
+import { inngest } from "../inngest/client.js";
+import { User } from "../models/User.js";
+import { InngestSessionResponse, InngestEvent } from "../types/inngest.js";
 import { Types } from "mongoose";
 
-// Initialize Gemini API with new syntax
 const genAI = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY || "AIzaSyCPSeXlIh52hDeLHJmiPsiXdWBGKOWSGvs"
 });
@@ -34,10 +33,8 @@ const genAI = new GoogleGenAI({
 
 
 
-// Create a new chat session
 export const createChatSession = async (req: Request, res: Response) => {
   try {
-    // Check if user is authenticated
     if (!req.user || !req.user.id) {
       return res
         .status(401)
@@ -51,8 +48,6 @@ export const createChatSession = async (req: Request, res: Response) => {
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
-
-    // Generate a unique sessionId
     const sessionId = uuidv4();
 
     const session = new ChatSession({
@@ -77,8 +72,6 @@ export const createChatSession = async (req: Request, res: Response) => {
     });
   }
 };
-
-// Send a message in the chat session
 export const sendMessage = async (req: Request, res: Response) => {
   try {
     const { sessionId } = req.params;
@@ -86,8 +79,6 @@ export const sendMessage = async (req: Request, res: Response) => {
     const userId = new Types.ObjectId(req.user.id);
 
     logger.info("Processing message:", { sessionId, message });
-
-    // Find session by sessionId
     const session = await ChatSession.findOne({ sessionId });
     if (!session) {
       logger.warn("Session not found:", { sessionId });
@@ -98,8 +89,6 @@ export const sendMessage = async (req: Request, res: Response) => {
       logger.warn("Unauthorized access attempt:", { sessionId, userId });
       return res.status(403).json({ message: "Unauthorized" });
     }
-
-    // Create Inngest event for message processing
     const event: InngestEvent = {
       name: "therapy/session.message",
       data: {
@@ -145,14 +134,7 @@ If someone appears to be in crisis, encourage them to seek professional help or 
     };
 
     logger.info("Sending message to Inngest:", { event });
-
-    // Send event to Inngest for logging and analytics
     await inngest.send(event);
-
-    // Process the message directly using Gemini
-    // const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-
-    // Analyze the message
     const analysisPrompt = `You are analyzing a message sent to a mental health support chatbot.
 
 First, determine if this message is related to mental health topics such as:
@@ -190,7 +172,6 @@ Required JSON structure:
     });
 
     const analysis_res = response.text || "{}";
-    // Clean markdown code blocks from response
     const cleanAnalysisText = analysis_res
       .replace(/```json\n?/g, "")
       .replace(/```\n?/g, "")
@@ -198,16 +179,12 @@ Required JSON structure:
     const analysis = JSON.parse(cleanAnalysisText || "{}");
 
     logger.info("Message analysis:", analysis);
-
-    // Check if message is off-topic (not related to mental health)
     let response_ = "";
     
     if (analysis.isOffTopic) {
-      // Respond with out of expertise message for non-mental health topics
       response_ = "That is out of my expertise. I'm here to support your mental health and emotional wellbeing. Is there anything related to how you're feeling that I can help you with?";
       logger.info("Off-topic message detected, returning standard response");
     } else {
-      // Generate therapeutic response for mental health related messages
       const responsePrompt = `${event.data.systemPrompt}
     
     Based on the following context, generate a therapeutic response:
@@ -231,8 +208,6 @@ Required JSON structure:
 
       logger.info("Generated response:", response_);
     }
-
-    // Add message to session history
     session.messages.push({
       role: "user",
       content: message,
@@ -252,11 +227,8 @@ Required JSON structure:
       },
     });
 
-    // Save the updated session
     await session.save();
     logger.info("Session updated successfully:", { sessionId });
-
-    // Return the response
     res.json({
       response: response_,
       message: response_,
@@ -277,13 +249,11 @@ Required JSON structure:
   }
 };
 
-// Get chat session history
 export const getSessionHistory = async (req: Request, res: Response) => {
   try {
     const { sessionId } = req.params;
     const userId = new Types.ObjectId(req.user.id);
 
-// const session = await ChatSession.findOne({ sessionId });
     const session = (await ChatSession.findById(
       sessionId
     ).exec()) as IChatSession;
@@ -327,8 +297,6 @@ export const getChatHistory = async (req: Request, res: Response) => {
   try {
     const { sessionId } = req.params;
     const userId = new Types.ObjectId(req.user.id);
-
-    // Find session by sessionId instead of _id
     const session = await ChatSession.findOne({ sessionId });
     if (!session) {
       return res.status(404).json({ message: "Session not found" });
@@ -345,7 +313,6 @@ export const getChatHistory = async (req: Request, res: Response) => {
   }
 };
 
-// Get all chat sessions for the authenticated user
 export const getAllSessions = async (req: Request, res: Response) => {
   try {
     const userId = new Types.ObjectId(req.user.id);

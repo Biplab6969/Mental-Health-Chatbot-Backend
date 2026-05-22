@@ -1,9 +1,8 @@
 import { Request, Response, NextFunction } from "express";
-import { Mood } from "../models/Mood";
-import { logger } from "../utils/logger";
-import { sendMoodUpdateEvent } from "../utils/inngestEvents";
+import { Mood } from "../models/Mood.js";
+import { logger } from "../utils/logger.js";
+import { sendMoodUpdateEvent } from "../utils/inngestEvents.js";
 
-// Create a new mood entry
 export const createMood = async (
   req: Request,
   res: Response,
@@ -11,7 +10,7 @@ export const createMood = async (
 ) => {
   try {
     const { score, note, context, activities } = req.body;
-    const userId = req.user?._id; // From auth middleware
+    const userId = req.user?._id; 
 
     if (!userId) {
       return res.status(401).json({ message: "User not authenticated" });
@@ -28,8 +27,6 @@ export const createMood = async (
 
     await mood.save();
     logger.info(`Mood entry created for user ${userId}`);
-
-    // Send mood update event to Inngest
     await sendMoodUpdateEvent({
       userId,
       mood: score,
